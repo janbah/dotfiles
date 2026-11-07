@@ -155,6 +155,17 @@ Ohne diese Schritte laeuft Sway auf nouveau -> zufaellige Session-Abstuerze.
 Bei zwei GPUs (iGPU + dedizierte): Monitor an die dedizierte Karte;
 falls Sway auf der falschen Karte startet, iGPU im BIOS deaktivieren.
 
+## Touchpad friert ein (ASUS, AMD)
+
+Das Touchpad (ELAN an `i2c-ASUE120C:00`) haengt sich auf, wenn Runtime PM
+den I2C-Controller `AMDI0010:03` schlafen legt. install.sh kopiert dafuer
+`system/udev/90-touchpad-no-runtime-pm.rules` nach /etc/udev/rules.d/.
+Wirkt ab dem naechsten Boot; sofort (bis zum Reboot):
+
+    echo on | sudo tee /sys/bus/platform/devices/AMDI0010:03/power/control /sys/bus/i2c/devices/i2c-ASUE120C:00/power/control
+
+Pruefen: beide `power/control`-Dateien muessen `on` zeigen.
+
 ## Dual-Boot mit Windows
 
 - Windows-Updates setzen die UEFI-Bootreihenfolge gern zurueck (PC bootet
@@ -195,6 +206,7 @@ falls Sway auf der falschen Karte startet, iGPU im BIOS deaktivieren.
     mako/       Notifications
     scripts/    wifimenu, btmenu, powermenu, gammastep-toggle (~/.local/bin)
     sway/       Window Manager (Keybindings, Autostart, Optik)
+    system/     Dateien fuer /etc (udev-Regeln), kopiert von install.sh, nicht gestowt
     wallpapers/ ocean_with_cloud.png
     waybar/     Statusleiste (config.jsonc + style.css)
     install.sh  Komplett-Installation auf frischem Debian 13

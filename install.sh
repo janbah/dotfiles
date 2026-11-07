@@ -97,6 +97,10 @@ gsettings set org.gnome.desktop.interface font-name "Inter 10"
 echo "==> Unattended Upgrades aktivieren"
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' | sudo tee /etc/apt/apt.conf.d/20auto-upgrades >/dev/null
 
+echo "==> System-Konfiguration (udev-Regeln nach /etc, nicht per stow)"
+sudo install -m 644 system/udev/*.rules /etc/udev/rules.d/
+sudo udevadm control --reload
+
 echo "==> Vorhandene Dateien sichern, Symlinks setzen"
 for f in "$HOME/.bashrc" "$HOME/.profile" "$HOME/.inputrc"; do
   [ -f "$f" ] && [ ! -L "$f" ] && mv "$f" "$f.bak"

@@ -1,0 +1,6 @@
+# ASUS-Laptop mit AMD-CPU: Touchpad (ELAN 04F3:32D8 an ACPI ASUE120C) friert ein,
+# wenn I2C-Controller bzw. Touchpad per Runtime PM schlafen gelegt werden.
+# Runtime PM fuer beide Geraete abschalten. Auf anderen Rechnern greift die
+# Regel nicht (Geraetenamen passen nicht).
+ACTION=="add", SUBSYSTEM=="platform", KERNEL=="AMDI0010:03", ATTR{power/control}="on"
+ACTION=="add", SUBSYSTEM=="i2c", KERNEL=="i2c-ASUE120C:00", ATTR{power/control}="on"
