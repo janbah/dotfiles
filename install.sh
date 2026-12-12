@@ -88,12 +88,6 @@ sudo apt install -y thunderbird keepassxc
 echo "==> Anwendungen (Flatpak)"
 flatpak install -y flathub md.obsidian.Obsidian com.nextcloud.desktopclient.nextcloud net.ankiweb.Anki com.slack.Slack com.usebruno.Bruno
 
-echo "==> GTK-Theme"
-gsettings set org.gnome.desktop.interface gtk-theme "Arc-Dark"
-gsettings set org.gnome.desktop.interface icon-theme "Papirus-Dark"
-gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
-gsettings set org.gnome.desktop.interface font-name "Inter 10"
-
 echo "==> Unattended Upgrades aktivieren"
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' | sudo tee /etc/apt/apt.conf.d/20auto-upgrades >/dev/null
 
@@ -114,5 +108,11 @@ xdg-user-dirs-update
 echo "==> yazi (nicht in Debian) aus GitHub-Release + Plugins"
 "$HOME/.local/bin/update-yazi"
 "$HOME/.local/bin/ya" pkg install
+
+echo "==> GTK-Theme (braucht eine laufende grafische Sitzung, sonst best-effort)"
+gsettings set org.gnome.desktop.interface gtk-theme "Arc-Dark" || true
+gsettings set org.gnome.desktop.interface icon-theme "Papirus-Dark" || true
+gsettings set org.gnome.desktop.interface color-scheme "prefer-dark" || true
+gsettings set org.gnome.desktop.interface font-name "Inter 10" || true
 
 echo "==> Fertig. Abmelden und neu einloggen."

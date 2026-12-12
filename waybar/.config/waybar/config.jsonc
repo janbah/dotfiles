@@ -63,6 +63,7 @@
         "format-connected": "󰂱 {device_alias}",
         "format-disabled": "󰂲",
         "on-click": "~/.local/bin/btmenu",
+        "on-click-right": "blueman-manager",
         "tooltip-format": "{status}"
     },
 
