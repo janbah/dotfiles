@@ -112,3 +112,95 @@ command -v fzf    >/dev/null && eval "$(fzf --bash)"
 command -v zoxide >/dev/null && eval "$(zoxide init bash)"
 # direnv: lädt/entlädt .envrc beim Betreten/Verlassen eines Ordners
 command -v direnv >/dev/null && eval "$(direnv hook bash)"
+
+# ===== SSH-Host per fzf wählen =====
+# Host aus ~/.ssh/config per fzf wählen und verbinden
+s() {
+    local host
+    host=$(awk '/^Host /{for (i=2; i<=NF; i++) if ($i !~ /[*?]/) print $i}' ~/.ssh/config | sort -u | fzf --height 40% --reverse) || return
+    ssh "$host"
+}
+. "$HOME/.cargo/env"
+
+# Wert eines Schlüssels aus einem Abschnitt der pg_service.conf: _db_conf <datei> <service> <schlüssel>
+_db_conf() {
+    awk -v s="[$2]" -v k="$3=" '$0 == s { f = 1; next } /^\[/ { f = 0 } f && index($0, k) == 1 { print substr($0, length(k) + 1); exit }' "$1"
+}
+
+# Datenbank aus ~/.pg_service.conf per fzf wählen, SSH-Tunnel aufbauen, pgcli starten.
+# Passwort aus dem Keyring (service pg db <name>); ist der Port schon belegt, wird der
+# vorhandene Tunnel mitbenutzt und am Ende nur ein selbst aufgebauter geschlossen.
+db() {
+    local conf=~/.pg_service.conf svc port opts sock= pw
+    svc=${1:-$(sed -n 's/^\[\(.*\)\]$/\1/p' "$conf" | fzf --height 40% --reverse)} || return
+    [[ -n $svc ]] || return
+    port=$(_db_conf "$conf" "$svc" port)
+    # pgcli ignoriert options= im Service-Eintrag, libpq liest es aber aus PGOPTIONS.
+    opts=$(_db_conf "$conf" "$svc" options)
+    if [[ -z $port ]]; then echo "db: kein Eintrag mit port für '$svc' in $conf" >&2; return 1; fi
+
+    if [[ -z $(ss -Hltn "sport = :$port") ]]; then
+        sock="${XDG_RUNTIME_DIR:-/tmp}/db-$svc-$$.sock"
+        ssh -fNM -S "$sock" -o ControlPersist=no -o ExitOnForwardFailure=yes \
+            -L "$port:localhost:5432" "$svc" || return
+    fi
+
+    pw=$(secret-tool lookup service pg db "$svc" 2>/dev/null)
+    if [[ -n $pw ]]; then
+        PGOPTIONS=$opts PGPASSWORD=$pw pgcli "service=$svc"
+    else
+        PGOPTIONS=$opts pgcli "service=$svc"
+    fi
+
+    if [[ -n $sock ]]; then ssh -S "$sock" -O exit "$svc" 2>/dev/null; fi
+}
+
+# dbdump [svc] [zielverzeichnis]: Dump der Service-DB über SSH-Tunnel im Custom-Format,
+# Default-Ziel ~/Backups. Tunnel und Passwort wie bei db; Datei nur für den User lesbar.
+dbdump() {
+    local conf=~/.pg_service.conf svc port sock= pw out
+    svc=${1:-$(sed -n 's/^\[\(.*\)\]$/\1/p' "$conf" | fzf --height 40% --reverse)} || return
+    [[ -n $svc ]] || return
+    port=$(_db_conf "$conf" "$svc" port)
+    if [[ -z $port ]]; then echo "dbdump: kein Eintrag mit port für '$svc' in $conf" >&2; return 1; fi
+    out="${2:-$HOME/Backups}/$svc-$(date +%F_%H%M).dump"
+    mkdir -p "${out%/*}" || return
+
+    if [[ -z $(ss -Hltn "sport = :$port") ]]; then
+        sock="${XDG_RUNTIME_DIR:-/tmp}/dbdump-$svc-$$.sock"
+        ssh -fNM -S "$sock" -o ControlPersist=no -o ExitOnForwardFailure=yes \
+            -L "$port:localhost:5432" "$svc" || return
+    fi
+
+    pw=$(secret-tool lookup service pg db "$svc" 2>/dev/null)
+    (umask 077; PGPASSWORD=$pw pg_dump "service=$svc" -Fc -f "$out") \
+        && echo "Dump: $out ($(du -h "$out" | cut -f1))"
+
+    if [[ -n $sock ]]; then ssh -S "$sock" -O exit "$svc" 2>/dev/null; fi
+}
+
+# dbpw <ssh-host> <domain>, z. B. dbpw cb-dev mein-cashback-stage.saltation.de
+dbpw() {
+  scp -qO "$1:/var/www/dotnet/$2/appsettings.json" /dev/stdout \
+    | jq -er '.AppSettings.Database.Password' | tr -d '\n' | wl-copy \
+    && echo "DB-Passwort für $2 in der Zwischenablage"
+}
+
+# dbpw-store <svc> <domain>: DB-Passwort vom Server in den Keyring, unter dem Schema von db
+# <svc> = Eintrag in ~/.pg_service.conf = SSH-Alias, z. B. dbpw-store mgs-stage <domain>
+dbpw-store() {
+  local pw
+  pw=$(scp -qO "$1:/var/www/dotnet/$2/appsettings.json" /dev/stdout \
+    | jq -er '.AppSettings.Database.Password') || { echo "Passwort für $2 nicht gelesen" >&2; return 1; }
+  [ -n "$pw" ] || { echo "Passwort für $2 ist leer" >&2; return 1; }
+  printf '%s' "$pw" | secret-tool store --label="Postgres $1" service pg db "$1" \
+    && echo "DB-Passwort für $1 im Keyring"
+}
+
+# dbpw-get <svc>: DB-Passwort aus dem Keyring in die Zwischenablage, z. B. dbpw-get mgs-stage
+dbpw-get() {
+  local pw
+  pw=$(secret-tool lookup service pg db "$1") && [ -n "$pw" ] \
+    || { echo "Kein Keyring-Eintrag für $1" >&2; return 1; }
+  printf '%s' "$pw" | wl-copy && echo "DB-Passwort für $1 in der Zwischenablage"
+}

@@ -13,6 +13,26 @@ profile laptop {
   output eDP-1 enable position 0,0
 }
 
+# gespeichert mit kanshi-save
+profile homeoffice {
+  output "ASUSTek COMPUTER INC ASUS VA27EHE N2LMTF151602" enable mode 1920x1080@60Hz position 1920,0 scale 1.0 transform normal
+  output eDP-1 enable mode 1920x1200@60.003Hz position 0,0 scale 1.0 transform normal
+}
+
+# Zweites Büro (links → rechts): Samsung · Iiyama · Laptop
+profile buero2 {
+  output "Samsung Electric Company S27C650 HTQD600046" enable mode 1920x1080@60Hz position 0,0
+  output "Iiyama North America PL2783Q 1142965003010" enable mode 2560x1440@59.951Hz position 1920,0
+  output eDP-1 enable position 4480,0
+}
+
+# Wie buero2, aber der Samsung hängt zusätzlich direkt an DP-1: diesen Port aus
+profile buero2-dp1 {
+  output DP-1 disable
+  output "Samsung Electric Company S27C650 HTQD600046" enable mode 1920x1080@60Hz position 0,0
+  output "Iiyama North America PL2783Q 1142965003010" enable mode 2560x1440@59.951Hz position 1920,0
+  output eDP-1 enable position 4480,0
+}
 # --- Fallback (muss am Ende bleiben, erstes passendes Profil gewinnt) ---
 # Unbekannte Monitore: Laptop links, Externe rechts daneben (sway reiht sie auf)
 # Feste Profile für neue Setups: einrichten (z.B. wdisplays), dann `kanshi-save <name>`

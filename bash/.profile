@@ -34,3 +34,4 @@ if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
     # --unsupported-gpu: nötig für NVIDIA (nvidia-drm modeset=1); schadet Intel/AMD nicht
     exec sway --unsupported-gpu
 fi
+. "$HOME/.cargo/env"
