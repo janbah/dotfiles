@@ -12,7 +12,7 @@ sudo apt install -y sway swaylock swayidle swaybg waybar fuzzel kitty \
   fonts-noto-color-emoji thunar udiskie mate-polkit polkitd xdg-user-dirs \
   bluez gammastep firefox-esr flatpak unzip stow git \
   unattended-upgrades intel-microcode fwupd \
-  bat btop htop fzf fd-find eza zoxide direnv vim cliphist kanshi wdisplays lazygit \
+  bat btop htop fzf fd-find eza zoxide direnv vim-gtk3 cliphist kanshi wdisplays lazygit \
   glow ffmpegthumbnailer imagemagick ripgrep jq tmux tree curl wget zip \
   build-essential thunar-archive-plugin tumbler xdg-desktop-portal-gtk gpg \
   libpam-gnome-keyring gnome-keyring \
@@ -102,7 +102,7 @@ done
 # Als echter Ordner anlegen, sonst verlinkt stow ihn komplett ins Repo und
 # alles, was später dorthin installiert wird, landet im Repo
 mkdir -p "$HOME/.local/bin"
-stow sway kanshi waybar kitty fuzzel mako scripts bash yazi wallpapers gtk
+stow sway kanshi waybar kitty fuzzel mako scripts bash yazi wallpapers gtk vim
 xdg-user-dirs-update
 
 echo "==> yazi (nicht in Debian) aus GitHub-Release + Plugins"

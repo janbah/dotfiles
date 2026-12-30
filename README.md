@@ -207,6 +207,7 @@ Pruefen: beide `power/control`-Dateien muessen `on` zeigen.
     scripts/    wifimenu, btmenu, powermenu, gammastep-toggle (~/.local/bin)
     sway/       Window Manager (Keybindings, Autostart, Optik)
     system/     Dateien fuer /etc (udev-Regeln), kopiert von install.sh, nicht gestowt
+    vim/        .vimrc (Zwischenablage unter Wayland per wl-copy/wl-paste)
     wallpapers/ ocean_with_cloud.png
     waybar/     Statusleiste (config.jsonc + style.css)
     install.sh  Komplett-Installation auf frischem Debian 13
