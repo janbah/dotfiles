@@ -127,6 +127,21 @@ _db_conf() {
     awk -v s="[$2]" -v k="$3=" '$0 == s { f = 1; next } /^\[/ { f = 0 } f && index($0, k) == 1 { print substr($0, length(k) + 1); exit }' "$1"
 }
 
+# SSH-Tunnel für einen Service, falls der lokale Port frei ist: _db_tunnel <datei> <service> <port> <präfix>
+# Setzt sock der aufrufenden Funktion, wenn ein Tunnel aufgebaut wurde. Optionale Kommentarzeilen
+# im Service-Eintrag (libpq ignoriert sie): #ssh=<ssh-alias|none> (Default: Service-Name),
+# #remote=<host:port> auf dem Server (Default: localhost:5432).
+_db_tunnel() {
+    local ssh_host remote
+    ssh_host=$(_db_conf "$1" "$2" "#ssh")
+    remote=$(_db_conf "$1" "$2" "#remote")
+    [[ $ssh_host == none ]] && return 0
+    [[ -n $(ss -Hltn "sport = :$3") ]] && return 0
+    sock="${XDG_RUNTIME_DIR:-/tmp}/$4-$2-$$.sock"
+    ssh -fNM -S "$sock" -o ControlPersist=no -o ExitOnForwardFailure=yes \
+        -L "$3:${remote:-localhost:5432}" "${ssh_host:-$2}" || { sock=; return 1; }
+}
+
 # Datenbank aus ~/.pg_service.conf per fzf wählen, SSH-Tunnel aufbauen, pgcli starten.
 # Passwort aus dem Keyring (service pg db <name>); ist der Port schon belegt, wird der
 # vorhandene Tunnel mitbenutzt und am Ende nur ein selbst aufgebauter geschlossen.
@@ -139,11 +154,7 @@ db() {
     opts=$(_db_conf "$conf" "$svc" options)
     if [[ -z $port ]]; then echo "db: kein Eintrag mit port für '$svc' in $conf" >&2; return 1; fi
 
-    if [[ -z $(ss -Hltn "sport = :$port") ]]; then
-        sock="${XDG_RUNTIME_DIR:-/tmp}/db-$svc-$$.sock"
-        ssh -fNM -S "$sock" -o ControlPersist=no -o ExitOnForwardFailure=yes \
-            -L "$port:localhost:5432" "$svc" || return
-    fi
+    _db_tunnel "$conf" "$svc" "$port" db || return
 
     pw=$(secret-tool lookup service pg db "$svc" 2>/dev/null)
     if [[ -n $pw ]]; then
@@ -166,11 +177,7 @@ dbdump() {
     out="${2:-$HOME/Backups}/$svc-$(date +%F_%H%M).dump"
     mkdir -p "${out%/*}" || return
 
-    if [[ -z $(ss -Hltn "sport = :$port") ]]; then
-        sock="${XDG_RUNTIME_DIR:-/tmp}/dbdump-$svc-$$.sock"
-        ssh -fNM -S "$sock" -o ControlPersist=no -o ExitOnForwardFailure=yes \
-            -L "$port:localhost:5432" "$svc" || return
-    fi
+    _db_tunnel "$conf" "$svc" "$port" dbdump || return
 
     pw=$(secret-tool lookup service pg db "$svc" 2>/dev/null)
     (umask 077; PGPASSWORD=$pw pg_dump "service=$svc" -Fc -f "$out") \
